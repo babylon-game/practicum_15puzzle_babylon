@@ -5,6 +5,7 @@ import {
   useState,
 } from 'react';
 import { useSelector } from 'react-redux';
+import { Dialog } from '@headlessui/react';
 import classnames from 'classnames';
 
 import Game from './Game';
@@ -33,6 +34,7 @@ function formattedTime(time: number) {
 }
 
 export default function GameBoard({ onScore }: { onScore?: (score: number) => void }) {
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [boardSize, setBoardSize] = useState(4);
   const [gameScore, setGameScore] = useState(0);
   const [tileFillColors, setTileFillColors] = useState(['#86efac', '#22c55e']);
@@ -70,6 +72,15 @@ export default function GameBoard({ onScore }: { onScore?: (score: number) => vo
     localStorage.setItem('volume', volumeValue);
     setVolume(volumeValue);
   };
+
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const closeOnDesktop = () => {
+      if (desktop.matches) setSettingsOpen(false);
+    };
+    desktop.addEventListener('change', closeOnDesktop);
+    return () => desktop.removeEventListener('change', closeOnDesktop);
+  }, []);
 
   useEffect(() => {
     const userSound = localStorage.getItem('sound');
@@ -136,35 +147,146 @@ export default function GameBoard({ onScore }: { onScore?: (score: number) => vo
       };
       reader.readAsDataURL(file);
       game.stop();
+      setGameState(game.state);
+      setIsHintVisible(false);
     }
   };
 
   const handleGameModeChange = (value: boolean): void => {
     setIsImageMode(value);
     setFillImage(undefined);
+    setIsHintVisible(false);
     game.stop();
+    setGameState(game.state);
   };
+
+  const renderHint = (className: string) => (
+    <Button
+      type="button"
+      disabled={!fillImage}
+      className={classnames('w-full btn-red-outline', className)}
+      aria-pressed={isHintVisible}
+      onClick={() => setIsHintVisible((visible) => !visible)}
+    >
+      Hint
+    </Button>
+  );
+
+  const renderSettings = (layout: 'desktop' | 'mobile') => (
+    <>
+      <div className="my-6">
+        <h6 className="text-sm font-bold">Board size:</h6>
+        <Select
+          value={boardSize}
+          onChange={(value) => {
+            game.stop();
+            setGameState(game.state);
+            setGameScore(0);
+            setBoardSize(Number(value));
+          }}
+          options={[
+            { value: 3, label: '3x3' },
+            { value: 4, label: '4x4' },
+            { value: 5, label: '5x5' },
+            { value: 6, label: '6x6' },
+          ]}
+        />
+      </div>
+      <div className="relative my-6 align-center">
+        <h6 className="text-sm font-bold mb-1">Game sound:</h6>
+        <ToggleButton
+          id={`${layout}-sound`}
+          labelLeft="🔇"
+          labelRight="🔈"
+          checked={sound}
+          className="text-base"
+          onToggle={toggleSound}
+        />
+        <Range
+          label="Volume:"
+          value={volume}
+          rangeSlide={setVolumeVal}
+          className="text-base mt-1"
+        />
+      </div>
+      <div className="my-6">
+        <h6 className="text-sm font-bold mb-1">Game mode:</h6>
+        <ToggleButton
+          id={`${layout}-fillType`}
+          checked={isImageMode}
+          labelLeft="Numbers"
+          labelRight="Image"
+          className="text-base"
+          onToggle={handleGameModeChange}
+        />
+        {isImageMode ? (
+          <div className="my-3 grid gap-3 items-center">
+            <label className="flex flex-col justify-between relative" htmlFor={`${layout}-imageInput`}>
+              <Button
+                as="div"
+                className="w-full cursor-pointer h-12 btn-orange-filled dark:btn-green-filled"
+              >
+                Select image
+              </Button>
+              <input
+                type="file"
+                id={`${layout}-imageInput`}
+                onChange={handleImageLoad}
+                className={classnames(
+                  'visually-hidden',
+                )}
+              />
+            </label>
+            {layout === 'desktop' && renderHint('h-12')}
+          </div>
+        ) : (
+          <div className="my-3 grid grid-cols-2 grid-rows-2 gap-3">
+            {colors.map(({ from, to, name }) => (
+              <Button
+                key={name}
+                onClick={() => {
+                  setTileFillColors([from, to]);
+                  setFillImage(undefined);
+                }}
+                className={classnames(
+                  'w-full h-12 bg-gradient-to-br rounded',
+                  {
+                    'from-green-300 to-green-500': name === 'green',
+                    'from-indigo-300 to-indigo-500': name === 'indigo',
+                    'from-cyan-300 to-cyan-500': name === 'cyan',
+                    'from-rose-300 to-rose-500': name === 'rose',
+                  },
+                )}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </>
+  );
 
   return (
     <div
       ref={gameRef}
       className={classnames(
-        'flex gap-5 m-auto p-6 w-[870px] h-[650px] rounded-2xl',
-        'bg-orange-300 dark:bg-[#374251] relative items-stretch justify-between',
+        'mx-auto grid w-full max-w-[870px] gap-4 rounded-2xl p-3 sm:p-6',
+        'lg:grid-cols-[minmax(0,3fr)_minmax(12rem,1fr)] lg:gap-5',
+        'bg-orange-300 dark:bg-[#374251] items-start fullscreen:overflow-auto',
       )}
     >
-      <div className="relative">
+      <div className="relative mx-auto w-full max-w-[600px]">
         <canvas
           ref={canvasRef}
           width={600}
           height={600}
+          className="block h-auto w-full touch-manipulation"
         />
         {fillImage && (
           <img
             src={fillImage.src}
             alt=""
             className={classnames(
-              'absolute top-0 left-0 w-full h-full object-cover',
+              'pointer-events-none absolute inset-0 h-full w-full object-cover',
               {
                 hidden: !isHintVisible && gameState !== 'solved',
               },
@@ -172,7 +294,8 @@ export default function GameBoard({ onScore }: { onScore?: (score: number) => vo
           />
         )}
       </div>
-      <div className="text-gray-700 dark:text-white text-3xl w-full max-w-[350px]">
+      <div className="mx-auto w-full max-w-[600px] text-xl text-gray-700 dark:text-white lg:text-2xl">
+        {isImageMode && renderHint('mb-2 min-h-[44px] lg:hidden')}
         <p className="my-3">
           Moves:&nbsp;
           {moves}
@@ -192,7 +315,7 @@ export default function GameBoard({ onScore }: { onScore?: (score: number) => vo
           </p>
         )}
         <Button
-          className="w-full btn-orange-filled dark:btn-green-filled"
+          className="min-h-[44px] w-full btn-orange-filled dark:btn-green-filled"
           onClick={() => {
             if (gameState === 'stopped') {
               game.start();
@@ -206,101 +329,38 @@ export default function GameBoard({ onScore }: { onScore?: (score: number) => vo
           {game.state === 'stopped' ? 'Start' : 'Stop'}
         </Button>
 
-        <div className="my-6">
-          <h6 className="text-sm font-bold">Board size:</h6>
-          <Select
-            value={boardSize}
-            onChange={(value) => {
-              game.stop();
-              setGameState(game.state);
-              setGameScore(0);
-              setBoardSize(Number(value));
-            }}
-            options={[
-              { value: 3, label: '3x3' },
-              { value: 4, label: '4x4' },
-              { value: 5, label: '5x5' },
-              { value: 6, label: '6x6' },
-            ]}
-          />
-        </div>
-        <div className="relative my-6 align-center">
-          <h6 className="text-sm font-bold mb-1">Game sound:</h6>
-          <ToggleButton
-            id="sound"
-            labelLeft="🔇"
-            labelRight="🔈"
-            checked={sound}
-            className="text-base"
-            onToggle={toggleSound}
-          />
-          <Range
-            label="Volume:"
-            value={volume}
-            rangeSlide={setVolumeVal}
-            className="text-base mt-1"
-          />
-        </div>
-        <div className="my-6">
-          <h6 className="text-sm font-bold mb-1">Game mode:</h6>
-          <ToggleButton
-            id="fillType"
-            checked={isImageMode}
-            labelLeft="Numbers"
-            labelRight="Image"
-            className="text-base"
-            onToggle={handleGameModeChange}
-          />
-          {isImageMode ? (
-            <div className="my-3 grid gap-3 items-center">
-              <label className="flex flex-col justify-between relative" htmlFor="imageInput">
+        <Button
+          type="button"
+          className="mt-3 min-h-[44px] w-full btn-orange-outline dark:btn-green-outline lg:hidden"
+          aria-haspopup="dialog"
+          onClick={() => setSettingsOpen(true)}
+        >
+          Settings
+        </Button>
+        <div className="hidden lg:block">{renderSettings('desktop')}</div>
+        <Dialog open={settingsOpen} onClose={setSettingsOpen} className="relative z-50 lg:hidden">
+          <div className="fixed inset-0 bg-black/50" aria-hidden="true" />
+          <div className="fixed inset-0 flex items-end justify-center">
+            <Dialog.Panel className={classnames(
+              'max-h-[85vh] max-h-[85dvh] w-full max-w-xl overflow-y-auto overscroll-contain',
+              'rounded-t-2xl bg-orange-50 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]',
+              'text-gray-700 shadow-xl dark:bg-gray-800 dark:text-white',
+            )}
+            >
+              <div className="flex items-center justify-between gap-4">
+                <Dialog.Title as="h2">Settings</Dialog.Title>
                 <Button
-                  as="div"
-                  className="w-full cursor-pointer h-12 btn-orange-filled dark:btn-green-filled"
+                  type="button"
+                  className="min-h-[44px] btn-orange-outline dark:btn-green-outline"
+                  onClick={() => setSettingsOpen(false)}
                 >
-                  Select image
+                  Done
                 </Button>
-                <input
-                  type="file"
-                  id="imageInput"
-                  onChange={handleImageLoad}
-                  className={classnames(
-                    'visually-hidden',
-                  )}
-                />
-              </label>
-              <Button
-                disabled={!fillImage}
-                className="w-full h-12 btn-red-outline"
-                onMouseDown={() => setIsHintVisible(true)}
-                onMouseUp={() => setIsHintVisible(false)}
-              >
-                Hint
-              </Button>
-            </div>
-          ) : (
-            <div className="my-3 grid grid-cols-2 grid-rows-2 gap-3">
-              {colors.map(({ from, to, name }) => (
-                <Button
-                  key={name}
-                  onClick={() => {
-                    setTileFillColors([from, to]);
-                    setFillImage(undefined);
-                  }}
-                  className={classnames(
-                    'w-full h-12 bg-gradient-to-br rounded',
-                    {
-                      'from-green-300 to-green-500': name === 'green',
-                      'from-indigo-300 to-indigo-500': name === 'indigo',
-                      'from-cyan-300 to-cyan-500': name === 'cyan',
-                      'from-rose-300 to-rose-500': name === 'rose',
-                    },
-                  )}
-                />
-              ))}
-            </div>
-          )}
-        </div>
+              </div>
+              {renderSettings('mobile')}
+            </Dialog.Panel>
+          </div>
+        </Dialog>
       </div>
     </div>
   );

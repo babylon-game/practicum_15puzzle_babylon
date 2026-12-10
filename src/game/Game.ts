@@ -366,8 +366,13 @@ export default class Game {
    */
   getCursorPosition(x: number, y: number) {
     if (this.canvas) {
-      const rect = this.canvas?.getBoundingClientRect();
-      return [x - rect.left, y - rect.top];
+      const rect = this.canvas.getBoundingClientRect();
+      if (rect.width && rect.height) {
+        return [
+          ((x - rect.left) * this.canvas.width) / rect.width,
+          ((y - rect.top) * this.canvas.height) / rect.height,
+        ];
+      }
     }
     return [x, y];
   }
@@ -390,7 +395,11 @@ export default class Game {
    * @param {KeyboardEvent} e - The event
    * @param {string} e.code - The key code
    */
-  onArrowKeyPress = ({ code }: KeyboardEvent) => {
+  onArrowKeyPress = ({ code, defaultPrevented, target }: KeyboardEvent) => {
+    if (defaultPrevented || (target instanceof Element && target.closest('[aria-modal="true"]'))) {
+      return;
+    }
+
     const [, , zeroIdx] = this.getTilePos(0);
     let tileToMove: Tile | undefined;
     switch (code) {
