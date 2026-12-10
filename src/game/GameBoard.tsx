@@ -149,22 +149,24 @@ export default function GameBoard({ onScore }: { onScore?: (score: number) => vo
     <div
       ref={gameRef}
       className={classnames(
-        'flex gap-5 m-auto p-6 w-[870px] h-[650px] rounded-2xl',
-        'bg-orange-300 dark:bg-[#374251] relative items-stretch justify-between',
+        'mx-auto grid w-full max-w-[870px] gap-4 rounded-2xl p-3 sm:p-6',
+        'lg:grid-cols-[minmax(0,3fr)_minmax(12rem,1fr)] lg:gap-5',
+        'bg-orange-300 dark:bg-[#374251] items-start fullscreen:overflow-auto',
       )}
     >
-      <div className="relative">
+      <div className="relative mx-auto w-full max-w-[600px]">
         <canvas
           ref={canvasRef}
           width={600}
           height={600}
+          className="block h-auto w-full touch-manipulation"
         />
         {fillImage && (
           <img
             src={fillImage.src}
             alt=""
             className={classnames(
-              'absolute top-0 left-0 w-full h-full object-cover',
+              'pointer-events-none absolute inset-0 h-full w-full object-cover',
               {
                 hidden: !isHintVisible && gameState !== 'solved',
               },
@@ -172,7 +174,7 @@ export default function GameBoard({ onScore }: { onScore?: (score: number) => vo
           />
         )}
       </div>
-      <div className="text-gray-700 dark:text-white text-3xl w-full max-w-[350px]">
+      <div className="mx-auto w-full max-w-[600px] text-xl text-gray-700 dark:text-white lg:text-2xl">
         <p className="my-3">
           Moves:&nbsp;
           {moves}
@@ -192,7 +194,7 @@ export default function GameBoard({ onScore }: { onScore?: (score: number) => vo
           </p>
         )}
         <Button
-          className="w-full btn-orange-filled dark:btn-green-filled"
+          className="min-h-[44px] w-full btn-orange-filled dark:btn-green-filled"
           onClick={() => {
             if (gameState === 'stopped') {
               game.start();
@@ -272,8 +274,8 @@ export default function GameBoard({ onScore }: { onScore?: (score: number) => vo
               <Button
                 disabled={!fillImage}
                 className="w-full h-12 btn-red-outline"
-                onMouseDown={() => setIsHintVisible(true)}
-                onMouseUp={() => setIsHintVisible(false)}
+                aria-pressed={isHintVisible}
+                onClick={() => setIsHintVisible((visible) => !visible)}
               >
                 Hint
               </Button>

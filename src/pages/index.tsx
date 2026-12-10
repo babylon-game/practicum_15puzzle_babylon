@@ -14,7 +14,7 @@ function IndexPage({ user }: { user?: User }) {
   return (
     <>
       <PageMeta title="15 Puzzle Game" description="Play 15 puzzle game online" />
-      <Content heading="Game" className="flex w-full h-[calc(100vh_-_184px)]">
+      <Content heading="Game" className="flex w-full min-h-[calc(100vh_-_184px)]">
         <GameBoard onScore={submitScore} />
       </Content>
     </>
