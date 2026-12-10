@@ -395,7 +395,11 @@ export default class Game {
    * @param {KeyboardEvent} e - The event
    * @param {string} e.code - The key code
    */
-  onArrowKeyPress = ({ code }: KeyboardEvent) => {
+  onArrowKeyPress = ({ code, defaultPrevented, target }: KeyboardEvent) => {
+    if (defaultPrevented || (target instanceof Element && target.closest('[aria-modal="true"]'))) {
+      return;
+    }
+
     const [, , zeroIdx] = this.getTilePos(0);
     let tileToMove: Tile | undefined;
     switch (code) {
