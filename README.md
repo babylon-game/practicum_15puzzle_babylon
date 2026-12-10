@@ -127,3 +127,15 @@ Run the command again to verify no process is running now: `sudo lsof -i :5432`
 `sudo certbot --nginx`
 
 `sudo systemctl reload nginx`
+
+### GitHub Pages demo
+
+The demo runs the original puzzle without sign-in, an API, or a database.
+Scores are shown locally and are not submitted to the leaderboard.
+
+Build with `npm ci --ignore-scripts` and `npm run build:pages`. Serve
+`dist/pages/` over HTTP to try it locally.
+
+In the repository's **Settings → Pages**, choose **GitHub Actions** as
+the source. The **GitHub Pages demo** workflow deploys from `main` on push
+or manual dispatch. The separate server deployment is unchanged.

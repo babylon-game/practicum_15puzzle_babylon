@@ -116,4 +116,19 @@ const sw = merge<Configuration>(common, {
   },
 });
 
-export default [client, server, sw];
+const pages = merge<Configuration>(common, {
+  name: 'pages',
+  target: 'web',
+  mode: 'production',
+  entry: './src/pages-demo/index.tsx',
+  output: {
+    filename: 'bundle.js',
+    path: path.join(__dirname, 'dist', 'pages'),
+    publicPath: 'auto',
+    clean: true,
+  },
+});
+
+export default (env: { pages?: boolean } = {}) => (
+  env.pages ? pages : [client, server, sw]
+);
