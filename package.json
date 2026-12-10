@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node dist/server",
     "build": "webpack --mode production",
+    "build:pages": "webpack --env pages && cp src/pages-demo/index.html dist/pages/index.html",
     "dev": "webpack --watch --mode development",
     "clear": "rm -rf dist/",
     "prepare": "[ \"$NODE_ENV\" = production ] && exit 0; husky install",
